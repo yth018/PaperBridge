@@ -2,6 +2,12 @@
 
 2026-12-26 在 macOS 上用合成数据验证。公开版在原文件中补充了许可和第三方修改声明，运行代码与界面未变。下载 [离线 HTML](https://github.com/yth018/PaperBridge/releases/download/v2.2.0/PaperBridge-v2.2.html) 和 [单文件 ZIP](https://github.com/yth018/PaperBridge/releases/download/v2.2.0/PaperBridge-v2.2.zip)。解压后只有同名 HTML，内容逐字节一致。历史版本 1.9.4、2.0、2.1 的校验值保留在[校验清单](SHA256SUMS)中。
 
+## 首次公开发行复核
+
+2026-12-28 对 v2.2.0 的离线 HTML 和 ZIP 复核。许可证随单文件一起分发。使用独立目录重建，两个文件分别与[归档校验值](SHA256SUMS)一致。Chromium 和 WebKit 均可在断网环境导入[首页示例图](assets/hello.png)，还原两行问候语并下载字节一致的 TXT。
+
+本次另用 Chromium 的虚拟相机连续接收 64 MiB 合成加密文件，未导入进度。配置与下文的全程测试一致，共接收 47,935 个有效分片，耗时 599.8 秒。解密并下载后逐字节核对 67,108,864 字节，全部一致。[本次原始读数](v2.2/loop-64-public.json) 与 12 月 26 日的测试分别留存。两次模拟都不能预测实体手机的传输速度。
+
 ## 功能与边界
 
 | 项目 | 验证结果 |
