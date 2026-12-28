@@ -59,6 +59,15 @@ jobs:
           npm ci --ignore-scripts --no-audit --no-fund
           npx --no-install playwright install --with-deps "$ENGINE"
       - run: python3 scripts/build.py
-      - run: npm run test:browser
-      - name: Check encrypted transfer, recovery and download at 64 MiB
-        run: MIB=64 npm run test:large
+      - name: Run browser suites including 64 MiB recovery and download
+        env:
+          MIB: '64'
+        run: |
+          if [ "$RUNNER_OS" = Linux ] && [ "$ENGINE" = webkit ]; then
+            # Playwright's Linux headless build is WPE. Use the GTK browser
+            # with a virtual display for the canvas-to-video camera test.
+            PB_HEADED=1 xvfb-run -a sh -c 'npm run test:browser && npm run test:large'
+          else
+            npm run test:browser
+            npm run test:large
+          fi

@@ -39,6 +39,12 @@ done
 
 `test:browser` 运行页面交互、批量归档、剪贴板、参数调整和[首页示例码](docs/assets/hello.png)回读测试。`test:large` 使用真实首尾码图，中间用合成进度文件验证导入、合并、立即刷新、解密、下载和缓存清理。测试会阻止外部网页请求，不读取实体摄像头。如果本机已有 Chromium 系浏览器，可用 `PB_CHROMIUM` 指定可执行文件。`PB_WORK` 可指向已存在的临时目录，用来保留合成截图或读数。
 
+Linux 的 Playwright WebKit 无头版本使用 WPE。在部分环境下，虚拟摄像头虽然已启用，视频尺寸仍停在 0 × 0。可使用 GTK 版和虚拟显示器运行相同的测试。
+
+```sh
+ENGINE=webkit PB_HEADED=1 MIB=64 xvfb-run -a sh -c 'npm run test:browser && npm run test:large'
+```
+
 重新生成示例码时，运行 `node tests/browser-demo.cjs --generate`，再在两个引擎中运行 `node tests/browser-demo.cjs`。常规测试只读取仓库中的样例。
 
 ### 性能与实机

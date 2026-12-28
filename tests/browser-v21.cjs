@@ -206,9 +206,18 @@ async function quick(pageFor){
     await p.waitForSelector('#quickResult, #msg:not([hidden])',{timeout:15000});
     assert(await p.isVisible('#quickResult'),'Camera probe did not start');
   } catch(error) {
-    console.error('Quick scan diagnostics',await p.evaluate(()=>{
+    console.error('Quick scan diagnostics',await p.evaluate(async()=>{
       const video=document.getElementById('video');
+      // A separate visible player distinguishes a stalled source from a hidden preview.
+      const control=document.createElement('video');
+      if(video.srcObject){
+        control.muted=true;control.playsInline=true;control.width=160;
+        control.style.cssText='position:fixed;top:0;left:0;z-index:1000';
+        document.body.append(control);control.srcObject=video.srcObject;
+        await Promise.race([control.play().catch(()=>{}),new Promise(r=>setTimeout(r,3000))]);
+      }
       return {captureError:window.captureError,readyState:video.readyState,
+        control:[control.readyState,control.videoWidth,control.videoHeight],
         resolution:[video.videoWidth,video.videoHeight],active:video.srcObject?.active,
         error:video.error?.message,notice:document.getElementById('msg').textContent};
     }));
