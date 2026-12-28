@@ -34,13 +34,16 @@ jobs:
           git diff --exit-code
 
   browser:
-    name: Offline browser tests (${{ matrix.engine }})
-    runs-on: ubuntu-24.04
+    name: Offline browser tests (${{ matrix.engine }}, ${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
     timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:
-        engine: [chromium, webkit]
+        include:
+          - {engine: chromium, os: ubuntu-24.04}
+          - {engine: webkit, os: ubuntu-24.04}
+          - {engine: webkit, os: macos-15}
     env:
       ENGINE: ${{ matrix.engine }}
     steps:

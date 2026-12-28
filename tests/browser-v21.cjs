@@ -180,7 +180,7 @@ async function quick(pageFor){
   const [image]=await screens(tx);
   await tx.close();
   const p=await pageFor('2.2',390,844);
-  await p.evaluate(async base=>{
+  const capture=await p.evaluate(async base=>{
     const source=new Image();source.src='data:image/png;base64,'+base;await source.decode();
     const canvas=document.createElement('canvas');canvas.width=1920;canvas.height=1080;
     const ctx=canvas.getContext('2d');ctx.imageSmoothingEnabled=false;
@@ -191,14 +191,29 @@ async function quick(pageFor){
     Object.defineProperty(navigator,'mediaDevices',{value:{
       enumerateDevices:async()=>[],
       getUserMedia:async()=>{
-        const stream=canvas.captureStream(30);
+        let stream;
+        try {stream=canvas.captureStream(30)}
+        catch(error){window.captureError=error.name+': '+error.message;throw error}
         const timer=setInterval(()=>{if(stream.active)draw();else clearInterval(timer)},1000/30);
         return stream;
       }
     }});
+    return typeof canvas.captureStream;
   },image.buffer.toString('base64'));
+  console.log('Virtual camera: canvas.captureStream is',capture);
   await p.click('#quickCheck');
-  await p.waitForSelector('#quickResult');
+  try {
+    await p.waitForSelector('#quickResult, #msg:not([hidden])',{timeout:15000});
+    assert(await p.isVisible('#quickResult'),'Camera probe did not start');
+  } catch(error) {
+    console.error('Quick scan diagnostics',await p.evaluate(()=>{
+      const video=document.getElementById('video');
+      return {captureError:window.captureError,readyState:video.readyState,
+        resolution:[video.videoWidth,video.videoHeight],active:video.srcObject?.active,
+        error:video.error?.message,notice:document.getElementById('msg').textContent};
+    }));
+    throw error;
+  }
   await fit(p);await shot(p,'quick');
   assert.equal(await p.textContent('#pct'),'0%');
   assert.equal((await openDb(p)).frames,0);

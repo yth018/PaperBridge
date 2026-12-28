@@ -21,6 +21,18 @@ const {app,canvasPixels}=require('./runtime.cjs');
  assert.equal(shots[0].height.ideal,1080);
  assert.equal(shots[0].frameRate.ideal,30);
  await tx.e.trial.click();const src=tx.source();
+ // Gzip output length depends on the runtime. Independently count 600-byte
+ // data packets and three repairs per group of at most twelve data packets.
+ assert.equal(src.version,2);
+ assert.equal(src.size,600);
+ assert(!src.fountain);
+ const dataPackets=Math.ceil(src.len/600);
+ const expected=dataPackets+3*Math.ceil(dataPackets/12);
+ assert.equal(src.n,dataPackets);
+ assert.equal(src.groups,Math.ceil(dataPackets/12));
+ assert.equal(src.count,expected);
+ // The first four tiles are already painted. The last screen can be partial.
+ const updates=4*(Math.ceil(expected/4)-1);
  const tally=new Set();
  async function read(){
   const list=rx.Optic.many(pixels(),c.width,c.height,600,time);
@@ -36,7 +48,7 @@ const {app,canvasPixels}=require('./runtime.cjs');
  assert.equal(stopped,1);assert.equal(shots.length,3);assert.equal(shots[1].height.ideal,720);assert.equal(shots[1].frameRate.ideal,60);assert.equal(shots[2].deviceId.exact,'test');assert.equal(rx.box().have,4);
  console.log('camera fallback with partial data, preferred device OK');
  settime(300);
- for(let j=0;j<212;j++){
+ for(let j=0;j<updates;j++){
    if(j)settime(1000/12);
    assert.equal(tx.phase(),(j+1)%4);
    if(j<10){
@@ -46,10 +58,12 @@ const {app,canvasPixels}=require('./runtime.cjs');
    }
    await read();
  }
- assert.equal(tally.size,216);
+ assert.equal(tx.view()[1],0);
+ assert.equal(tally.size,expected);
+ for(let index=0;index<expected;index++)assert(tally.has(index),'missing packet '+index);
  assert(rx.e.save.href);
  assert(rx.e.benchmark.textContent.includes('全程'));
- console.log('stagger 216/216 unique,',rx.e.benchmark.textContent);
+ console.log('stagger '+tally.size+'/'+expected+' unique,',rx.e.benchmark.textContent);
  assert.equal(rx.e.save.download,'纸桥测速.csv');
  const out=await resolveObjectURL(rx.e.save.href).arrayBuffer();
  assert.equal(Buffer.compare(Buffer.from(out),Buffer.from((await (await srcOut()).data))),0);
