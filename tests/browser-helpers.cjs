@@ -9,7 +9,7 @@ const engine = process.env.ENGINE || 'chromium';
 const url = version => pathToFileURL(paths.page(version)).href;
 async function browserTest(test) {
   const browser = await (engine === 'webkit' ? webkit : chromium).launch({
-    headless:process.env.PB_HEADED !== '1',
+    headless:true,
     executablePath: engine === 'chromium' ? process.env.PB_CHROMIUM : undefined
   });
   const errors = [];

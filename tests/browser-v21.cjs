@@ -180,7 +180,8 @@ async function quick(pageFor){
   const [image]=await screens(tx);
   await tx.close();
   const p=await pageFor('2.2',390,844);
-  const capture=await p.evaluate(async base=>{
+  const direct=process.env.PB_DIRECT_FRAMES==='1'||(engine==='webkit'&&process.platform==='linux');
+  await p.evaluate(async ({base,direct})=>{
     const source=new Image();source.src='data:image/png;base64,'+base;await source.decode();
     const canvas=document.createElement('canvas');canvas.width=1920;canvas.height=1080;
     const ctx=canvas.getContext('2d');ctx.imageSmoothingEnabled=false;
@@ -188,58 +189,60 @@ async function quick(pageFor){
     window.blank=false;
     const draw=()=>{if(window.blank)ctx.fillRect(0,0,1920,1080);else ctx.drawImage(source,528,108,864,864)};
     draw();
+    window.setBlank=async value=>{
+      window.blank=value;
+      draw();
+      const video=document.getElementById('video');
+      // Drain frames already queued in the native video pipeline before probing.
+      for(let i=0;i<4;i++)await new Promise(resolve=>video.requestVideoFrameCallback(resolve));
+    };
+    // Linux Playwright WebKit can return an active captureStream with no
+    // frames even in a standalone video element. Feed the same canvas pixels
+    // at 30 Hz there. No decoder, timing, quality or storage results are mocked.
+    if(direct){
+      const video=document.getElementById('video');
+      Object.defineProperties(video,{
+        videoWidth:{value:canvas.width},videoHeight:{value:canvas.height},
+        readyState:{value:4},play:{value:async()=>{}},
+        requestVideoFrameCallback:{value:fn=>setTimeout(()=>{draw();fn(performance.now())},1000/30)},
+        cancelVideoFrameCallback:{value:id=>clearTimeout(id)}
+      });
+      const original=CanvasRenderingContext2D.prototype.drawImage;
+      CanvasRenderingContext2D.prototype.drawImage=function(input,...args){
+        return original.call(this,input===video?canvas:input,...args);
+      };
+    }
     Object.defineProperty(navigator,'mediaDevices',{value:{
       enumerateDevices:async()=>[],
       getUserMedia:async()=>{
-        let stream;
-        try {stream=canvas.captureStream(30)}
-        catch(error){window.captureError=error.name+': '+error.message;throw error}
-        const timer=setInterval(()=>{if(stream.active)draw();else clearInterval(timer)},1000/30);
+        const stream=canvas.captureStream(30);
+        if(!direct){
+          const timer=setInterval(()=>{if(stream.active)draw();else clearInterval(timer)},1000/30);
+        }
         return stream;
       }
     }});
-    return typeof canvas.captureStream;
-  },image.buffer.toString('base64'));
-  console.log('Virtual camera: canvas.captureStream is',capture);
+  },{base:image.buffer.toString('base64'),direct});
+  console.log('Quick scan source:',direct?'direct canvas frames':'native canvas stream');
   await p.click('#quickCheck');
-  try {
-    await p.waitForSelector('#quickResult, #msg:not([hidden])',{timeout:15000});
-    assert(await p.isVisible('#quickResult'),'Camera probe did not start');
-  } catch(error) {
-    console.error('Quick scan diagnostics',await p.evaluate(async()=>{
-      const video=document.getElementById('video');
-      // A separate visible player distinguishes a stalled source from a hidden preview.
-      const control=document.createElement('video');
-      if(video.srcObject){
-        control.muted=true;control.playsInline=true;control.width=160;
-        control.style.cssText='position:fixed;top:0;left:0;z-index:1000';
-        document.body.append(control);control.srcObject=video.srcObject;
-        await Promise.race([control.play().catch(()=>{}),new Promise(r=>setTimeout(r,3000))]);
-      }
-      return {captureError:window.captureError,readyState:video.readyState,
-        control:[control.readyState,control.videoWidth,control.videoHeight],
-        resolution:[video.videoWidth,video.videoHeight],active:video.srcObject?.active,
-        error:video.error?.message,notice:document.getElementById('msg').textContent};
-    }));
-    throw error;
-  }
+  await p.waitForSelector('#quickResult',{timeout:15000});
   await fit(p);await shot(p,'quick');
   assert.equal(await p.textContent('#pct'),'0%');
   assert.equal((await openDb(p)).frames,0);
   assert.match(await p.textContent('#quickStats'),/四码定位 .*四色双层读全/);
   assert.match(await p.textContent('#quickAdvice'),/1400 B/);
   for(let i=0;i<4;i++)assert.match(await p.textContent('#tile'+i),/100%/);
-  await p.evaluate(()=>window.blank=true);
+  await p.evaluate(()=>window.setBlank(true));
   await p.click('#quickAgain');
   await p.waitForSelector('#quickResult');
   assert.match(await p.textContent('#quickStats'),/未定位/);
   assert.equal(await p.textContent('#pct'),'0%');
-  await p.evaluate(()=>window.blank=false);
+  await p.evaluate(()=>window.setBlank(false));
   await p.click('#endProbe');
   await p.waitForSelector('#save');
   checkFile(await download(p,'#save'),single);
   await p.close();
-  console.log('Quick scan: actual canvas via virtual 1080p camera, dual layers, 0 packets in probe, blank retry and live receive OK');
+  console.log('Quick scan: synthetic 1080p frames, dual layers, 0 packets in probe, blank retry and live receive OK');
 }
 browserTest(async pageFor=>{
   if(!process.env.ONLY||process.env.ONLY==='many')await many(pageFor);
