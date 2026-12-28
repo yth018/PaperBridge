@@ -1,0 +1,694 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' 'wasm-unsafe-eval'; worker-src blob:; style-src 'unsafe-inline'; img-src data: blob:; media-src blob:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="theme-color" content="#f5f7fb">
+<title>纸桥 2.2 · 离线文件传输</title>
+<style>/* PAPERBRIDGE_STYLES */</style>
+</head>
+<body>
+<header class="mast">
+  <div class="mast-inner">
+    <div class="brand">
+      <svg viewBox="0 0 40 40" fill="none" aria-hidden="true">
+        <defs><linearGradient id="mark" x2=".8" y2="1"><stop stop-color="#5489ff"/><stop offset="1" stop-color="#1d4be0"/></linearGradient></defs>
+        <rect width="40" height="40" rx="12" fill="url(#mark)"/>
+        <path d="M6.3 18.3 33.7 7 23.2 33l-6.4-10.4z" fill="#fff"/>
+        <path d="m16.8 22.6 16.9-15.6-13.4 18.5L16 30z" fill="#b1ceff"/>
+        <path d="m16 30 .8-7.4L33.7 7z" fill="#7aa7ff"/>
+      </svg>
+      <strong>纸桥</strong><span>2.2</span>
+    </div>
+    <nav aria-label="传输方向">
+      <button id="send" aria-pressed="true"><i data-i="up"></i>发送文件</button>
+      <button id="receive" aria-pressed="false"><i data-i="scan"></i><span id="receiveLabel">接收文件</span></button>
+    </nav>
+    <div class="mast-tools">
+      <button id="tools" aria-label="工具箱" title="工具箱"><i data-i="tools"></i><span>工具箱</span></button>
+      <button id="help" aria-label="使用说明" title="使用说明"><i data-i="help"></i><span>使用说明</span></button>
+      <button id="settings" class="icon-btn" aria-label="偏好设置" title="偏好设置"><i data-i="gear"></i></button>
+    </div>
+  </div>
+</header>
+<main>
+  <noscript>当前窗口无法运行网页。请用浏览器打开这个 HTML 文件，iPhone 可通过 HTML Local Library for Safari 导入。</noscript>
+  <div class="top">
+    <div><h1 id="title">发送文件</h1><p>在另一台设备上打开纸桥，选择「接收文件」扫码。</p></div>
+    <div class="seg view-switch" aria-label="界面模式">
+      <button id="simple" aria-pressed="true">简洁</button>
+      <button id="pro" aria-pressed="false">专业</button>
+    </div>
+  </div>
+  <div id="msg" role="alert" hidden></div>
+  <div id="storageWarning" class="notice" role="status" hidden></div>
+  <div id="prepareState" class="notice" role="status" hidden></div>
+
+  <section id="start" class="send-grid" hidden aria-label="准备发送">
+    <div class="card drop-card">
+      <div class="seg" id="sourceModes" role="group" aria-label="发送内容">
+        <button id="fileMode" aria-pressed="true"><i data-i="folder"></i>文件</button>
+        <button id="textMode" aria-pressed="false"><i data-i="text"></i>纯文字</button>
+        <button id="tableMode" aria-pressed="false"><i data-i="table"></i>Excel 区域</button>
+      </div>
+      <div class="drop" id="drop">
+        <svg class="art" viewBox="0 0 310 178" fill="none" aria-hidden="true">
+          <defs>
+            <linearGradient id="wing" x1="128" y1="56" x2="199" y2="138" gradientUnits="userSpaceOnUse"><stop stop-color="#7db1ff"/><stop offset="1" stop-color="#2453eb"/></linearGradient>
+            <linearGradient id="fold" x1="140" y1="70" x2="193" y2="94" gradientUnits="userSpaceOnUse"><stop stop-color="#1341ce"/><stop offset="1" stop-color="#4487f7"/></linearGradient>
+            <linearGradient id="topwing" x1="80" y1="90" x2="234" y2="24" gradientUnits="userSpaceOnUse"><stop stop-color="#5b96ff"/><stop offset="1" stop-color="#a9d6ff"/></linearGradient>
+            <radialGradient id="shadow"><stop stop-color="#6995f6" stop-opacity=".27"/><stop offset="1" stop-color="#6995f6" stop-opacity="0"/></radialGradient>
+          </defs>
+          <ellipse cx="163" cy="155" rx="79" ry="13" fill="url(#shadow)"/>
+          <path d="M8 112c33 25 83 20 83-5 0-22-49-11-29 13 12 15 53 17 78-10" stroke="#8cb5fa" stroke-width="2.3" stroke-linecap="round" stroke-dasharray="3 7"/>
+          <path d="M82 73 232 16q3-1 2 2l-51 123-42-43-59-22q-4-1 0-3" fill="url(#topwing)"/>
+          <path d="M139 97 233 16l-48 120-25-21-26 19z" fill="url(#fold)"/>
+          <path d="m134 134 17-31 82-87-57 95-16 4z" fill="#97bfff"/>
+          <path d="m151 103 82-87q2-1 1 2l-48 122q-2 5-5 1z" fill="url(#wing)"/>
+          <path d="m82 74 150-58-93 81z" fill="url(#topwing)"/>
+          <path d="m139 97 94-81-82 87" stroke="#e3f1ff" stroke-width="1.7" stroke-linejoin="round"/>
+          <path d="M87 34h17m-8.5-8.5v17m155 51h12m-6-6v12" stroke="#75a6ff" stroke-width="3" stroke-linecap="round"/>
+          <circle cx="240" cy="124" r="3" fill="#adcaff"/><circle cx="57" cy="62" r="3" fill="#adcaff"/>
+          <path d="m152 15 2.5 6.5L161 24l-6.5 2.5L152 33l-2.5-6.5L143 24l6.5-2.5z" fill="#b3d0ff"/>
+        </svg>
+        <h2 id="dropTitle">拖放文件到这里</h2>
+        <p id="dropNote">文档与压缩包可多选，每次最多 64 MiB</p>
+        <button class="primary" id="choose"><i data-i="plus"></i><span id="chooseText">选择文件</span></button>
+        <button id="batchStart" class="link">分次添加多个文件</button>
+        <input type="file" id="file" multiple accept=".pbs,.zip,.rar,.7z,.tar,.gz,.tgz,.bz2,.tbz2,.xz,.txz,.zst,.tzst,.xlsx,.xls,.doc,.docx,.csv,.tsv,.pdf,.txt,.ods,.odt,.et,.wps" hidden>
+      </div>
+      <div id="clipPanel" class="stack" hidden>
+        <div class="row between">
+          <label id="clipLabel" for="clipDraft">输入或粘贴文字</label>
+          <button class="link" id="clipRead"><i data-i="clipboard"></i>读取剪贴板</button>
+        </div>
+        <textarea id="clipDraft" rows="6" spellcheck="false" autocomplete="off" autocorrect="off" autocapitalize="off" aria-describedby="clipHelp clipHint"></textarea>
+        <div id="clipPreview" class="range-preview" hidden></div>
+        <div class="row between"><small id="clipCount" role="status"></small><button class="plain" id="clipClear">清空</button></div>
+        <small id="clipHelp"></small>
+        <p id="clipHint" role="alert"></p>
+        <button class="primary" id="clipSend" disabled>生成文字码</button>
+      </div>
+      <div id="batchPanel" class="stack" hidden>
+        <div class="row between"><h2><i data-i="folder"></i>批量发送</h2><button id="batchCancel" class="plain">取消</button></div>
+        <div class="file-list" id="batchList" aria-label="待发送文件"></div>
+        <div class="row between"><strong id="batchTotal" role="status"></strong><button id="batchAdd" class="link"><i data-i="plus"></i>继续添加</button></div>
+        <p class="hint" id="batchHint"></p>
+        <button id="batchSend" class="primary">打包并生成文件码</button>
+      </div>
+      <button id="openTask" class="strip">
+        <i data-i="history"></i>载入发送任务 <small>.pbs</small><i data-i="right"></i>
+      </button>
+      <input id="taskFile" type="file" accept=".pbs" hidden>
+    </div>
+    <div class="card send-settings">
+      <div class="row between">
+        <h2><i data-i="settings"></i>传输设置</h2>
+        <button class="link" id="sendProfiles"><i data-i="bookmark"></i>常用配置</button>
+      </div>
+      <div class="presets">
+        <button id="quick" aria-pressed="true"><i class="mosaic" aria-hidden="true"></i>黑白基准<small>1600 B · 10 屏/秒</small><i data-i="tick"></i></button>
+        <button id="colorTrial" aria-pressed="false"><i class="mosaic color" aria-hidden="true"></i>四色高速<small>1400 B · 10 屏/秒</small><i data-i="tick"></i></button>
+      </div>
+      <div class="row between setup-summary">
+        <p class="hint" id="setup"></p>
+        <button id="recommend" class="link"><i data-i="spark"></i>智能推荐</button>
+      </div>
+      <div class="options">
+        <label class="switch-row"><i data-i="compress"></i><span>自动压缩<small id="zipHint">仅在体积减小时使用，跳过压缩包</small></span><input id="zip" type="checkbox" class="switch" checked></label>
+        <label class="switch-row"><i data-i="lock"></i><span>密码加密<small>使用 AES-256-GCM 保护文件名和内容</small></span><input id="lock" type="checkbox" class="switch" aria-controls="keys"></label>
+        <div id="keys" hidden>
+          <input id="pass" type="password" autocomplete="new-password" placeholder="设置密码，至少 8 个字符" aria-label="传输密码" maxlength="128">
+          <input id="confirmPass" type="password" autocomplete="new-password" placeholder="再次输入密码" aria-label="确认传输密码" maxlength="128">
+          <small>密码仅本次使用，无法找回。</small>
+          <div id="queued" class="stack" hidden>
+            <div class="row between"><span id="pendingName"></span><button class="plain" id="discard">取消选择</button></div>
+            <p id="keyError" role="alert"></p>
+            <button id="prepare" class="primary"><i data-i="lock"></i>加密并生成文件码</button>
+          </div>
+        </div>
+        <label class="switch-row"><i data-i="full"></i><span>播放时自动全屏<small>点击「开始播放」后放大二维码</small></span><input id="autoFull" type="checkbox" class="switch"></label>
+      </div>
+    </div>
+    <div id="advanced" class="card advanced" hidden>
+      <div class="row between"><h2>专业参数</h2><button id="saveTune" class="link"><i data-i="bookmark"></i>存为常用配置</button></div>
+      <div class="tune-grid">
+        <div>
+          <div class="row between"><h3>光学编码</h3><small>四色双层为实验功能</small></div>
+          <div class="seg"><button id="mono">黑白</button><button id="fourColor">四色双层</button></div>
+          <p class="hint" id="colorNote"></p>
+        </div>
+        <div>
+          <div class="row between"><h3>显示方式</h3><small id="layoutHint"></small></div>
+          <div class="seg"><button id="single">单码</button><button id="four">四码矩阵 2×2</button></div>
+          <div class="row between" id="setupCadenceRow"><label for="setupCadence">刷新方式</label><select id="setupCadence"><option value="auto">自适应错峰</option><option value="stagger">逐格错峰</option><option value="pair">双格错峰</option><option value="sync">整屏同步</option></select></div>
+        </div>
+        <div>
+          <div class="row between"><h3>二维码密度</h3><small id="densityText"></small></div>
+          <div class="seg" id="density"><button data-v="320">低 320</button><button data-v="600">中 600</button><button data-v="920">高 920</button><button data-v="800">800</button><button data-v="1200">1200</button><button data-v="1400" hidden>1400</button><button data-v="1600">1600</button></div>
+          <p id="densityNote" class="hint"></p>
+        </div>
+        <div>
+          <div class="row between"><h3>播放速度</h3><small id="fpsText"></small></div>
+          <div class="seg" id="speed"><button data-v="1">1</button><button data-v="2">2</button><button data-v="3">3</button><button data-v="4">4</button><button data-v="5">5</button><button data-v="6">6</button><button data-v="8">8</button><button data-v="10">10</button></div>
+          <label class="switch-row"><span>喷泉补码<small>自动补齐缺失分片，关闭后按组纠错</small></span><input id="fountain" type="checkbox" class="switch" checked></label>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="play" hidden aria-label="播放文件码">
+    <div class="stage"><canvas id="code" aria-label="文件传输二维码"></canvas></div>
+    <div class="play-panel">
+      <div class="file-info">
+        <div class="row between"><span class="status" id="playState">准备播放</span><span id="txWake" class="small"></span></div>
+        <h2 id="filename"></h2><p id="details"></p><p id="packed"></p>
+      </div>
+      <div class="play-progress">
+        <div class="row between"><strong id="pos"></strong><span id="num"></span></div>
+        <input id="seek" type="range" min="1" value="1" aria-label="跳转二维码">
+        <p id="turn"></p><p id="estimate"></p>
+      </div>
+      <div class="play-buttons">
+        <button id="prev" aria-label="上一屏" title="上一屏（←）"><i data-i="prev"></i></button>
+        <button class="primary" id="toggle">开始播放</button>
+        <button id="next" aria-label="下一屏" title="下一屏（→）"><i data-i="next"></i></button>
+        <button id="full" aria-label="切换全屏" title="切换全屏（F）"><i data-i="full"></i></button>
+      </div>
+      <div id="playNotice" role="status" hidden></div>
+      <div class="play-extra">
+        <div class="row between"><label for="rate">播放速度</label><select id="rate"><option value="1">1 屏/秒</option><option value="2">2 屏/秒</option><option value="3">3 屏/秒</option><option value="4">4 屏/秒</option><option value="5">5 屏/秒</option><option value="6">6 屏/秒</option><option value="8">8 屏/秒</option><option value="10">10 屏/秒</option></select></div>
+        <label class="switch-row tune-switch"><span>自动调速<small id="txAutoStatus" role="status"></small></span><input id="txAuto" type="checkbox" class="switch" checked></label>
+        <div class="row between"><label for="matchAdvice">手机建议</label><select id="matchAdvice"><option value="">选择检测结果</option></select></div>
+        <p id="matchNote" role="status" hidden></p>
+        <details id="playOptions">
+          <summary>播放调整</summary>
+          <div class="stack">
+            <div class="row between"><label for="spectrum">光学编码</label><select id="spectrum"><option value="mono">黑白</option><option value="dual">四色双层</option></select></div>
+            <p id="layerRate"></p>
+            <div class="row between"><label for="view">显示方式</label><select id="view"><option value="4">四码矩阵 2×2</option><option value="1">单码</option></select></div>
+            <div id="cadenceRow" class="row between"><label for="cadence">刷新方式</label><select id="cadence"><option value="auto">自适应错峰</option><option value="stagger">逐格错峰</option><option value="pair">双格错峰</option><option value="sync">整屏同步</option></select></div>
+            <p id="screenHint"></p>
+            <div id="groupRow" class="row between"><label for="group">补扫组号</label><input id="group" type="number" min="1" value="1"><button id="jump">跳转</button></div>
+            <div class="row adjust"><div id="repairRow" hidden><button id="repair">换一轮补码</button></div><button id="restart">从头播放</button></div>
+          </div>
+        </details>
+        <details id="txDiagnostic"><summary>播放诊断</summary><div id="txStats" class="technical"><strong id="realRate"></strong><div id="txBuffer"></div><div id="txCost"></div><div id="txHint"></div></div></details>
+        <div class="row adjust"><button id="taskSave"><i data-i="download"></i>保存任务</button><button id="change">更换文件</button></div>
+        <p id="taskTip"></p>
+        <p class="shortcut"><kbd>空格</kbd> 播放 / 暂停　<kbd>←</kbd> <kbd>→</kbd> 切屏　<kbd>F</kbd> 全屏</p>
+      </div>
+    </div>
+  </section>
+
+  <section id="read" class="receive-grid" hidden aria-label="扫码接收">
+    <div class="card viewfinder">
+      <div id="lens">
+        <video autoplay muted playsinline webkit-playsinline id="video"></video>
+        <div class="corners" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+        <div class="lens-intro">
+          <svg class="scanner" viewBox="0 0 88 88" fill="none" stroke="currentColor" stroke-width="4" stroke-linejoin="round" aria-hidden="true">
+            <path d="M14 14h23v23H14zM51 14h23v23H51zM14 51h23v23H14zM52 51v13h11v10m-11 0h-3m15-23h10v12"/>
+            <path d="M22 25.5h7m30 0h7M22 62.5h7" stroke-width="7"/>
+            <path d="M3 44h82" stroke="#75e7d7" stroke-linecap="round"/>
+          </svg>
+          <div class="result-symbol"><i data-i="check"></i></div>
+          <h2 id="lensTitle">准备扫码</h2>
+          <p id="lensHint">让二维码和四周的定位色块完整入镜</p>
+        </div>
+      </div>
+      <div id="captureActions" class="stack">
+        <div class="row adjust">
+          <button id="camera" class="primary"><i data-i="camera"></i>开启摄像头</button>
+          <button id="photos"><i data-i="image"></i>导入图片</button>
+          <input id="images" type="file" multiple accept="image/png,image/jpeg,image/webp" hidden>
+        </div>
+        <button class="link" id="quickCheck">快速检测扫码效果 · 3 秒</button>
+        <select id="cams" aria-label="选择摄像头" hidden></select>
+        <div id="probeNotice" class="row between" hidden><span id="probeText">只测识别，未接收分片</span><button id="endProbe">结束测试</button></div>
+        <p id="probeReading" hidden></p>
+        <div id="qualityGrid" aria-label="最近三秒各码位可读比例" hidden>
+          <span id="tile0"></span><span id="tile1"></span><span id="tile2"></span><span id="tile3"></span>
+        </div>
+        <div id="quickResult" role="status" hidden>
+          <p id="quickStats"></p><strong id="quickAdvice"></strong>
+          <button class="link" id="quickAgain">重新检测</button>
+        </div>
+        <p id="advice" hidden></p>
+        <p id="liveAdvice" hidden></p>
+        <p id="rxTuning" hidden></p>
+      </div>
+    </div>
+    <div class="card rx-panel">
+      <div class="row between">
+        <h2 id="receiveState" role="status">接收进度</h2>
+        <strong id="pct">0%</strong>
+      </div>
+      <progress id="progress" value="0" max="1" aria-label="分片接收进度"></progress>
+      <p id="incoming">等待第一张二维码</p>
+      <div id="stats">
+        <div><span id="speedLabel">有效速度</span><b id="bps">—</b></div>
+        <div><span>预计剩余</span><b id="eta">—</b></div>
+        <div><span>估计漏扫</span><b id="loss">—</b></div>
+      </div>
+      <div class="hint" id="gaps">可以从任意一屏开始扫，漏掉的分片会自动补齐。</div>
+      <div id="unlock" hidden>
+        <label for="secret">输入传输密码以还原文件</label>
+        <div class="row"><input type="password" id="secret" placeholder="传输密码" autocomplete="off" maxlength="128"><button class="primary" id="decrypt">解密</button></div>
+        <p id="badkey" role="alert"></p>
+      </div>
+      <div id="completed" class="stack" hidden>
+        <div id="clipResult" class="stack" hidden>
+          <h3 id="clipSummary"></h3>
+          <textarea id="clipResultText" rows="4" readonly aria-label="接收的文字" spellcheck="false" hidden></textarea>
+          <div id="clipResultPreview" class="range-preview" hidden></div>
+          <div class="row adjust"><button id="copyResult" hidden>复制文字</button><button id="saveSheet" hidden>另存为 Excel</button></div>
+          <p class="hint" id="clipNotice" role="status"></p>
+        </div>
+        <a class="primary" id="save" hidden><i data-i="download"></i><span id="saveLabel">保存文件</span></a>
+        <button id="nativeSave" hidden><i data-i="share"></i>系统分享或存储</button>
+        <div id="zipPanel" class="stack" hidden>
+          <button id="unpack">查看 ZIP 内的文件</button>
+          <p id="zipStatus" class="hint" role="status"></p>
+          <div id="members" class="file-list" hidden></div>
+          <button id="shareMembers" hidden><i data-i="share"></i>分享全部文件</button>
+        </div>
+        <button class="link" id="nextReceive">接收下一份文件<i data-i="right"></i></button>
+      </div>
+      <div id="receiveInfo" class="row between"><span id="cameraSummary"></span><span id="rxWake"></span></div>
+      <details id="rxOptions">
+        <summary>接收设置</summary>
+        <div class="stack">
+          <div id="qualityRow" class="row between"><label for="quality">相机偏好</label><select id="quality"><option value="1080-30">1080p · 30 帧/秒</option><option value="2160-30">4K 优先 · 30 帧/秒</option><option value="1080-60">1080p · 60 帧/秒</option><option value="720-30">720p · 30 帧/秒</option><option value="720-60">720p · 60 帧/秒</option></select></div>
+          <div id="engineRow" class="row between"><label for="engine">解码方式</label><select id="engine"><option value="auto">自动加速</option><option value="fixed2">固定 2 线程</option><option value="fixed3">固定 3 线程</option><option value="classic">兼容模式</option></select></div>
+          <div class="row between" id="acquireRow"><label for="acquire">4K 取图</label><select id="acquire"><option value="auto">自动 · 优先 GPU</option><option value="frame">相机直读</option><option value="gpu">GPU 双通道</option><option value="scaled">Canvas 自适应</option><option value="classic">Canvas 原版 1.9.2</option></select></div>
+          <label class="switch-row tune-switch"><span>接收自动调优<small>自动模式下按识别率和耗时调整采样，效果变差会恢复。</small></span><input id="rxAuto" type="checkbox" class="switch" checked></label>
+          <button id="receiveProfiles"><i data-i="bookmark"></i>常用配置</button>
+          <small>切换相机参数时会重启镜头，已收分片保留。</small>
+        </div>
+      </details>
+      <details id="rxDiagnostic" hidden>
+        <summary>接收诊断</summary>
+        <div id="packetInfo" class="small"></div><div id="benchmark" hidden></div><div id="summaryLine" hidden></div>
+        <div class="technical" id="signal" hidden>
+          <div class="row between"><strong id="decoder">等待定位</strong><span id="perf">—</span></div>
+          <div id="pixels"></div><div id="optics"></div><div id="colourStats"></div><div id="pathLabel"></div><div id="timings"></div><div id="tracking"></div><div id="engineStats"></div>
+        </div>
+      </details>
+      <div class="row between task-bar">
+        <button id="manageTasks" class="link"><i data-i="history"></i><span id="taskCount">接收任务</span></button>
+        <button id="newReception" class="link" hidden>暂存并接收新任务</button>
+      </div>
+      <div id="resumeBox">
+        <label class="switch-row"><span>自动保存未完成进度<small>关闭后无痕接收，仅在本页保留</small></span><input id="persist" type="checkbox" class="switch" checked></label>
+        <p id="cacheState" class="small">未加密的分片可还原，公共设备请关闭。</p>
+        <div class="row adjust"><button id="importProgress"><i data-i="folder"></i><span id="importLabel">导入进度</span></button><button id="exportProgress" disabled><i data-i="download"></i>导出进度</button></div>
+        <input type="file" id="backup" accept=".pbr" hidden>
+      </div>
+      <button class="plain danger" id="clear">清空当前任务</button>
+    </div>
+  </section>
+  <footer><span><i data-i="shield"></i>文件仅在本机处理，不上传服务器</span><span>仅传输获准交换的文件，敏感文档建议开启密码加密</span></footer>
+</main>
+
+<dialog id="tuneDialog" aria-labelledby="tuneTitle">
+  <div class="dialog-head"><h2 id="tuneTitle"><i data-i="spark"></i>智能推荐</h2><button class="close" data-close="tuneDialog" aria-label="关闭智能推荐"><i data-i="x"></i></button></div>
+  <div class="dialog-body stack">
+    <div class="row between"><label for="targetLens">接收端相机</label><select id="targetLens"><option value="0">暂不确定</option><option value="720">720p</option><option value="1080">1080p</option><option value="2160">4K 优先</option></select></div>
+    <div class="current-profile">
+      <h3 id="suggestedParams" role="status"></h3>
+      <p id="suggestedReason"></p>
+      <p class="hint" id="suggestedMetrics"></p>
+    </div>
+    <label class="switch-row tune-switch"><span>播放时自动调速<small>持续跟不上时降速，恢复后逐档回升，最高不超过设定速度。</small></span><input id="enableTune" type="checkbox" class="switch" checked></label>
+    <button class="primary" id="applySuggested">应用推荐</button>
+    <small>只用本机样例试算，保留压缩、加密和补码设置。手机可先做 3 秒快速检测，再在播放页选择对应建议。</small>
+  </div>
+</dialog>
+<dialog id="taskDialog" aria-labelledby="taskTitle">
+  <div class="dialog-head"><h2 id="taskTitle">接收任务</h2><button class="close" data-close="taskDialog" aria-label="关闭接收任务"><i data-i="x"></i></button></div>
+  <div class="dialog-body stack">
+    <p id="taskUsage" class="hint"></p>
+    <p id="taskWarning" role="alert" hidden></p>
+    <div id="taskList"></div>
+    <p id="taskError" role="alert" hidden></p>
+    <p class="hint">按发送端任务编号匹配。未完成的本机进度在 24 小时无更新后自动清理。已还原的任务仅留在本页，重新打开加密任务要再次输入密码。</p>
+    <button id="clearTasks" class="danger">清空全部接收任务</button>
+  </div>
+</dialog>
+<dialog id="prefs" aria-labelledby="prefsTitle">
+  <div class="dialog-head"><h2 id="prefsTitle">偏好设置</h2><button class="close" data-close="prefs" aria-label="关闭偏好设置"><i data-i="x"></i></button></div>
+  <div class="dialog-body">
+    <label class="switch-row"><span>记住上次参数<small>分别保留发送与接收设置，包括上次使用的镜头。不会保存密码。</small></span><input id="remember" type="checkbox" class="switch" checked></label>
+    <label class="switch-row"><span>传输时保持亮屏<small id="awakeNote">仅在播放或相机工作时请求系统保持亮屏。</small></span><input id="awake" type="checkbox" class="switch" checked></label>
+    <label class="switch-row"><span>接收完成时振动<small id="vibrateNote">仅在还原并通过校验后短暂振动一次。</small></span><input id="vibrate" type="checkbox" class="switch" checked></label>
+    <div class="stack">
+      <button id="manage"><i data-i="bookmark"></i>管理常用配置</button>
+      <button id="reset" class="plain">恢复默认传输参数</button>
+      <p class="hint" id="prefsState" role="status"></p>
+    </div>
+  </div>
+</dialog>
+
+<dialog id="profiles" aria-labelledby="profilesTitle">
+  <div class="dialog-head"><h2 id="profilesTitle">常用配置</h2><button class="close" data-close="profiles" aria-label="关闭常用配置"><i data-i="x"></i></button></div>
+  <div class="dialog-body stack">
+    <div class="seg"><button id="sendList">发送配置</button><button id="receiveList">接收配置</button></div>
+    <div class="current-profile">
+      <h3>当前参数</h3><p class="hint" id="currentConfig"></p>
+      <div class="row"><input type="text" id="profileName" maxlength="24" placeholder="配置名称" aria-label="配置名称" autocomplete="off"><button class="primary" id="createProfile">保存配置</button></div>
+    </div>
+    <p id="profileStatus" role="status"></p>
+    <div id="profileList"></div>
+    <div class="row adjust"><button id="importProfiles">导入配置</button><button id="exportProfiles">导出全部配置</button></div>
+    <input type="file" id="configFile" accept=".json,application/json" hidden>
+    <small>仅导出已命名的配置，不包含文件、密码或镜头标识。同名配置导入时会跳过。</small>
+  </div>
+</dialog>
+
+<dialog id="toolbox" aria-labelledby="toolTitle">
+  <div class="dialog-head"><h2 id="toolTitle">工具箱</h2><button class="close" data-close="toolbox" aria-label="关闭工具箱"><i data-i="x"></i></button></div>
+  <div class="dialog-body stack">
+    <div><h3>本机试传</h3><p class="hint" id="trialNote">用当前发送参数生成示例 CSV，实际大小取决于压缩设置。</p></div>
+    <div class="tool-grid">
+      <button id="sample">示例表格<small>120 行</small></button>
+      <button id="trial">测速试传<small>约 100 KB</small></button>
+      <button id="longTrial">长测<small>约 500 KB</small></button>
+      <button id="bigTrial">大文件测速<small>约 6.5 MB</small></button>
+    </div>
+    <div id="probeRow">
+      <label class="switch-row"><span>只测识别<small>切到接收端后开启摄像头。只测试画面，不收取相机分片。</small></span><input id="probe" type="checkbox" class="switch"></label>
+    </div>
+    <div><h3>运行诊断</h3><p class="hint" id="environment"></p></div>
+    <button id="inspect" hidden>查看当前诊断</button>
+    <details><summary>四色双层与 4K 取图</summary><p>四色双层为实验功能。发送端选「四色高速」，接收端在接收设置中选「4K 优先」。开启「只测识别」，静止对准整屏码，观察能否读全 8 片。结束测试后再播放。若读不全，试试调整距离、减少反光，或使用 1200 档。</p></details>
+  </div>
+</dialog>
+<dialog id="guide" aria-labelledby="guideTitle">
+  <div class="dialog-head"><h2 id="guideTitle">使用说明</h2><button class="close" id="close" data-close="guide" aria-label="关闭使用说明"><i data-i="x"></i></button></div>
+  <div class="dialog-body guide">
+    <h3>1　两端打开纸桥</h3>
+    <p>电脑用浏览器打开 HTML 文件。iPhone 可用 HTML Local Library for Safari 导入后在 Safari 打开。不要用文件预览。两端无需联网。使用大文件、Excel 区域或手机建议时，两端都请使用 2.2。</p>
+    <h3>2　选好设置再添加文件</h3>
+    <p>首次使用可以点「工具箱」试传示例表格。发送端选黑白或四色预设，选择文件或拖入。开启加密时可以先拖入文件再输入密码。单个文件最大 64 MiB。接收端不支持解压时，可关闭自动压缩再传。</p>
+    <p>可一次多选或分次添加文件，确认列表后点「打包并生成文件码」。每批最多 100 份，原文件合计和打包后的 ZIP 都不能超过 64 MiB。同名文件请先改名。</p>
+    <details><summary>剪贴板、纯文字和 Excel 区域</summary>
+      <p>发送首页按 ⌘V 或 Ctrl+V 可粘贴文字或表格。复制一列时先选「Excel 区域」。也可以直接输入文字或点「读取剪贴板」。核对后再生成。切换到接收或生成成功会清空草稿。</p>
+      <p>Excel 和 WPS 区域按制表符分列，只传剪贴板中的文字。预览最多显示前 6 行和 6 列。编辑限 4 MiB 文本，表格限 10 万个单元格。更大的内容或需要保留公式、格式时请直接发送原文件。</p>
+      <p>接收后可以复制原文或保存 TXT、TSV。长编号、前导零和类似公式的内容建议用「另存为 Excel」，每格按文字保存。直接粘贴或打开 TSV 时，表格软件可能转换数字或执行公式。剪贴板权限受限时请按快捷键或长按手动操作。</p>
+    </details>
+    <details><summary>智能推荐和自动调优</summary>
+      <p>添加内容前点「智能推荐」。按接收端实际情况选择相机档位，纸桥会用本机样例测速，结合窗口尺寸给出建议。应用后保留密码、压缩和补码设置。</p>
+      <p>播放时持续跟不上目标速度会逐档降速，稳定后再逐档回升。关闭「自动调速」可固定屏速。手机在自动模式下根据解码负载试调采样，识别变差会恢复。可在接收设置关闭。</p>
+      <p>手机不会回传扫码情况。快速检测后，在电脑播放页「手机建议」中选择同名项。调速、切换单码四码或黑白不会改变任务，改密度则需重新生成。</p>
+    </details>
+    <details><summary>支持的文件与压缩包</summary>
+      <p>文档支持 XLSX、XLS、DOCX、DOC、CSV、TSV、PDF、TXT、ODS、ODT、ET、WPS。压缩包支持 ZIP、RAR、7z、TAR、GZ、TGZ、BZ2、TBZ2、XZ、TXZ、ZST、TZST，含 .tar.gz 等组合后缀。</p>
+      <p>已有压缩包按原样传送，保留压缩包原有密码。接收后可整包保存。普通 ZIP 可尝试查看其中的文档或压缩包，仅展开存储或 Deflate 格式、UTF-8 文件名、最多 100 个条目、总计不超过 64 MiB 的文件。分卷、加密、其他格式请保存后用本机解压软件打开。</p>
+    </details>
+    <p>加密会保护文件名和内容。请另外告知接收方密码，忘记后无法找回。纸桥只记住加密开关，不记住密码。载入 .pbs 时沿用任务原有的加密、密度和补码设置。</p>
+    <h3>3　对准后播放</h3>
+    <p>接收端点「开启摄像头」并授权，让整屏二维码占取景框约八成，四周色块不要出框。发送端点「开始播放」。可以从任意一屏开始，漏掉的分片会自动补齐。发送端无法获知接收进度，手机收齐后请手动暂停播放。</p>
+    <p>可先暂停在首屏，点接收端「快速检测扫码效果」。3 秒后查看各码位的可读比例、双层读全率和播放建议。检测不收取文件，点「开始接收」后再播放。工具箱的「只测识别」可持续观察。</p>
+    <p>可读比例按最近约 3 秒已处理的画面估算。双层读到一层计一半，已确认未变化的码位仍算可读。尾屏可能没有填满，判断遮挡时请用完整首屏。建议值供试传参考。</p>
+    <p>播放页用空格播放或暂停，左右方向键逐屏查看，F 切换全屏，Esc 退出全屏。系统全屏不可用时可在页内放大。切到后台会暂停播放或扫码，回来后手动继续。</p>
+    <h3>4　还原与保存</h3>
+    <p>加密任务收齐后再输密码。仅在文件通过 SHA-256 校验并还原后保存，校验无法确认文件来源。支持时可用系统分享。纸桥批量包可整包保存，或等逐份校验通过后分别保存或分享。传输密码只保护传输任务，保存出的文件和批量 ZIP 不会额外加密。</p>
+    <details><summary>中途退出、换版本与续传</summary>
+      <p>发送端点「保存任务」，重新打开后载入 .pbs。加密文件重新打包会产生不同任务。接收端导出 .pbr，重新打开后点「导入进度」。导入或保存中请勿刷新。2.2 使用独立进度库，升级前请从旧版导出需要的进度。</p>
+      <p>2.2 兼容旧版文档和任务。2.1 支持压缩包和批量任务，2.0 及更早版本仅支持文档。超过 10 MiB 的文件请两端使用 2.2。大文件加解密、校验和解包仍需内存，设备内存紧张时请先备份进度，再分批发送。</p>
+      <p>点「暂存并接收新任务」保留当前进度。「接收任务」可切换、导出、逐项清理或全部清空。每次重新开相机或导入一组截图时，按第一份有效分片匹配任务。一次请只扫一份任务。</p>
+      <p>同一浏览器和地址会尝试恢复最近一份未完成进度。还原后清理该任务的本机分片，在本页仍可查看。缓存闲置满 24 小时后在本页运行时或下次打开时清理。关闭自动保存后仅在本页保留新进度，退出前请先保存文件或导出进度。iPhone 的本地文件地址可能变化，建议提前导出进度和常用配置。未加密任务与分片可以还原原文件，请妥善保管。请勿用多个窗口同时接收。</p>
+    </details>
+    <details><summary>常用配置与专业模式</summary>
+      <p>专业模式可以微调编码、密度、速度、刷新和补码方式。进入「常用配置」，为当前参数命名保存。接收配置在「接收设置」内。两端均可通过「偏好设置」管理和导出配置，换地址后可导入。切回简洁模式不会改变已经选定的参数。</p>
+    </details>
+    <details><summary>传输原理、相机与测速</summary>
+<p><strong>4K 取图</strong>　选择「4K 优先」并启用后台线程。默认使用 GPU 双通道，将两个像素的颜色合并读回。不支持时自动改用 Canvas 自适应。也可以选择相机直读。实际使用的路径和回退原因在接收诊断中显示。分辨率较低或选择兼容模式时，使用原版 Canvas。改变取图选项会重开相机，已有分片保留。</p>
+<p>「局部」显示裁切的边长，箭头后为实际处理的像素数。Canvas 自适应和 GPU 档只在识别稳定时缩小画面，识别变差会恢复原始大小。「全程检测」从首片计时，暂停期间不计入。「有效新片」按每秒实际增加的分片计算，重复扫到的分片不计。大文件测速用本地生成的模拟 CSV，压缩后的大小随设置变化。「取图」包括异步读取的等待。「派发」与「回传」是跨线程消息到达前的时间估算，包含排队。分项按每个已处理帧计时，多帧可重叠。请比较同一个文件从头传完的平均速度。</p>
+<p><strong>4K 加速</strong>　手机在「相机偏好」中选择「4K 优先」。识别到完整矩阵后，程序只读取码区及周围边缘，保留原始像素。移动超出边缘时自动扩大取景。自动加速可在 4K 下对比 2、3 线程，设备较慢时可手动固定 2 线程。兼容模式使用原 JS 解码器。</p>
+<p>「直接读取」表示无需纠错的快速读取占比，接近零时仍可通过纠错接收。「纠错」是 QR 解码耗时的一部分。完成页的分项耗时按本次扫码的已处理帧平均，包含重复画面。若校准后开始正式测速，请取消「只测识别」再播放。</p>
+<p><strong>四色双层（实验）</strong>　在发送端点「四色高速」，再选「大文件测速」。默认开启压缩时实际传输约 6.4 MB。接收端选「4K 优先」，确认显示 GPU 双通道。1400 档的理论上限为 109.38 KB/s。若收齐后的平均速度偏低，可重建 1200 档任务作对照。手机勾选「只测识别」再开启摄像头。电脑全屏静止 3 秒，看手机能否读全 8 片。取消勾选后开始播放，正式计时从收到第一片开始。920 档的格数与 1200 相同，纠错更强。静态读不全时，可切到「4K 优先」，看实际取景分辨率是否提高。若检测帧率明显下降，切回 1080p。每格用黑、白、绿、品红叠加两片数据。四格每屏最多传 8 片，最后一格只剩一片时自动显示黑白。保留红蓝定位块和每格上下的校色条。接收端会自动识别，成功解码的分片独立保留。</p>
+<p>「定位」是最近一秒内单帧找到的最多码位数。「校色」按成功估计格距的码位统计，黑白码没有校色条。主层、副层和「双层读全」按通过校色且实际尝试解码的码位统计，排除跳过的重复帧。完成页显示本次开机扫码的累计双层比例。静止的画面会被多次检测，传输效果请以收齐时的速度为准。若读全率低，先调整拍摄角度、避开反光。播放时改「光学编码」可在同一个任务内继续接收。更换密度需要重建任务。发送任务文件保留原分片和进度，载入后保留原密度。</p>
+<p><strong>电脑播放诊断</strong>　发送端会提前准备约 1.5 秒的画面，最多使用两个后台线程。无法启用后台线程时会自动分时编码。缓存不足时保持当前画面，不跳过分片。实际更新按已提交绘制的格数折算，浏览器帧率按动画回调统计，均无法直接测量显示器物理刷新。编码耗时统计单格二维码生成，绘制耗时仅统计网页提交绘制的用时。</p>
+<p>麒麟电脑请先点「黑白基准」和「长测约 500 KB」，待缓存有余量再播放。若电脑达到目标但手机漏扫多，可对比双格错峰与逐格错峰。若频繁提示等候编码，可把速度降至每秒 8 屏。比较各档时以手机收齐后的平均速度为准。</p>
+<p><strong>喷泉补码</strong>　首轮发送原始分片，接着连续发送不同的组合分片。接收端只统计能帮助还原文件的分片。缺少几片时请继续扫，无需手动寻找漏掉的码。大文件分块交错发送，每块最多 384 片。最多 256 轮后循环，分片较多时按编号容量提前循环。重新打开任务后若进度长时间未变，可点「换一轮补码」。关闭此选项使用每组 12 片加 3 片纠错的原有模式。</p>
+<p><strong>密度选择</strong>　常规档为 320、600、920 字节，单张码的纠错等级为 M。其余档位使用 L 级纠错，容量更大。800 与中密度、1200 与高密度的格数分别相同。四色最高为 1400，缩小码位间隔以保留色块大小。1600 仅供黑白发送。旧版四色分片仍可接收，旧 1600 发送任务载入后用黑白续传。使用不支持喷泉补码的更早版本接收时，请选择常规档并关闭喷泉补码。旧任务可在新版续传。</p>
+<p>相机默认请求 1080p、每秒 30 帧。接收端显示实际画面尺寸与相机报告的帧率，检测帧率会受手机负载影响。换档或切换镜头会短暂重启相机，已接收的分片保留。取景不清晰时，优先试后置主摄。追踪时会在定位色块附近搜索，画面改变时自动重新定位。</p>
+<p>「自动加速」在 4K 档按需使用最多三个后台线程处理不同画面，其他档位最多两个。清晰码可直接读取分片，校验失败会自动尝试二维码纠错。浏览器不支持 WASM 或后台线程时会自动降级。若设备发热或表现不稳，可选「兼容模式」切回单线程常规识别。切换时会重开相机，保留进度。</p>
+<p>最高播放速度为每秒 10 屏。用相同屏速、距离和光线比较两种模式，以手机全程平均速度为准。建议先试 1080p、30 帧。直接读取占比按二维码解码尝试计，包含重复画面，不代表文件完成度。</p>
+<p>有效速度按最近约 15 秒的新分片计算，暂停时间不计入全程平均。续传时仅统计本次扫码的新增分片。预计剩余时间不含等待下一轮的时间。漏扫根据近期最多 120 个分片的序号估算，跳转和切换模式会影响读数。</p>
+    </details>
+  </div>
+</dialog>
+<script>
+/* PAPERBRIDGE_SCRIPTS */
+</script>
+<!--
+PaperBridge · https://github.com/yth018/PaperBridge
+/* PAPERBRIDGE_LICENSE */
+
+Third-party notices
+The following components retain their original licenses. PaperBridge bundles
+the qrcode encoder with dijkstrajs and modifies jsQR for direct grid decoding,
+cached routes and WebAssembly acceleration.
+
+qrcode 1.5.4
+The MIT License (MIT)
+
+Copyright (c) 2012 Ryan Day
+
+Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+
+
+dijkstrajs 1.0.3
+```
+Dijkstra path-finding functions. Adapted from the Dijkstar Python project.
+
+Copyright (C) 2008
+  Wyatt Baldwin <self@wyattbaldwin.com>
+  All rights reserved
+
+Licensed under the MIT license.
+
+  http://www.opensource.org/licenses/mit-license.php
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+THE SOFTWARE.
+```
+
+jsQR (cozmo/jsQR), Apache-2.0
+                                 Apache License
+                           Version 2.0, January 2004
+                        http://www.apache.org/licenses/
+
+   TERMS AND CONDITIONS FOR USE, REPRODUCTION, AND DISTRIBUTION
+
+   1. Definitions.
+
+      "License" shall mean the terms and conditions for use, reproduction,
+      and distribution as defined by Sections 1 through 9 of this document.
+
+      "Licensor" shall mean the copyright owner or entity authorized by
+      the copyright owner that is granting the License.
+
+      "Legal Entity" shall mean the union of the acting entity and all
+      other entities that control, are controlled by, or are under common
+      control with that entity. For the purposes of this definition,
+      "control" means (i) the power, direct or indirect, to cause the
+      direction or management of such entity, whether by contract or
+      otherwise, or (ii) ownership of fifty percent (50%) or more of the
+      outstanding shares, or (iii) beneficial ownership of such entity.
+
+      "You" (or "Your") shall mean an individual or Legal Entity
+      exercising permissions granted by this License.
+
+      "Source" form shall mean the preferred form for making modifications,
+      including but not limited to software source code, documentation
+      source, and configuration files.
+
+      "Object" form shall mean any form resulting from mechanical
+      transformation or translation of a Source form, including but
+      not limited to compiled object code, generated documentation,
+      and conversions to other media types.
+
+      "Work" shall mean the work of authorship, whether in Source or
+      Object form, made available under the License, as indicated by a
+      copyright notice that is included in or attached to the work
+      (an example is provided in the Appendix below).
+
+      "Derivative Works" shall mean any work, whether in Source or Object
+      form, that is based on (or derived from) the Work and for which the
+      editorial revisions, annotations, elaborations, or other modifications
+      represent, as a whole, an original work of authorship. For the purposes
+      of this License, Derivative Works shall not include works that remain
+      separable from, or merely link (or bind by name) to the interfaces of,
+      the Work and Derivative Works thereof.
+
+      "Contribution" shall mean any work of authorship, including
+      the original version of the Work and any modifications or additions
+      to that Work or Derivative Works thereof, that is intentionally
+      submitted to Licensor for inclusion in the Work by the copyright owner
+      or by an individual or Legal Entity authorized to submit on behalf of
+      the copyright owner. For the purposes of this definition, "submitted"
+      means any form of electronic, verbal, or written communication sent
+      to the Licensor or its representatives, including but not limited to
+      communication on electronic mailing lists, source code control systems,
+      and issue tracking systems that are managed by, or on behalf of, the
+      Licensor for the purpose of discussing and improving the Work, but
+      excluding communication that is conspicuously marked or otherwise
+      designated in writing by the copyright owner as "Not a Contribution."
+
+      "Contributor" shall mean Licensor and any individual or Legal Entity
+      on behalf of whom a Contribution has been received by Licensor and
+      subsequently incorporated within the Work.
+
+   2. Grant of Copyright License. Subject to the terms and conditions of
+      this License, each Contributor hereby grants to You a perpetual,
+      worldwide, non-exclusive, no-charge, royalty-free, irrevocable
+      copyright license to reproduce, prepare Derivative Works of,
+      publicly display, publicly perform, sublicense, and distribute the
+      Work and such Derivative Works in Source or Object form.
+
+   3. Grant of Patent License. Subject to the terms and conditions of
+      this License, each Contributor hereby grants to You a perpetual,
+      worldwide, non-exclusive, no-charge, royalty-free, irrevocable
+      (except as stated in this section) patent license to make, have made,
+      use, offer to sell, sell, import, and otherwise transfer the Work,
+      where such license applies only to those patent claims licensable
+      by such Contributor that are necessarily infringed by their
+      Contribution(s) alone or by combination of their Contribution(s)
+      with the Work to which such Contribution(s) was submitted. If You
+      institute patent litigation against any entity (including a
+      cross-claim or counterclaim in a lawsuit) alleging that the Work
+      or a Contribution incorporated within the Work constitutes direct
+      or contributory patent infringement, then any patent licenses
+      granted to You under this License for that Work shall terminate
+      as of the date such litigation is filed.
+
+   4. Redistribution. You may reproduce and distribute copies of the
+      Work or Derivative Works thereof in any medium, with or without
+      modifications, and in Source or Object form, provided that You
+      meet the following conditions:
+
+      (a) You must give any other recipients of the Work or
+          Derivative Works a copy of this License; and
+
+      (b) You must cause any modified files to carry prominent notices
+          stating that You changed the files; and
+
+      (c) You must retain, in the Source form of any Derivative Works
+          that You distribute, all copyright, patent, trademark, and
+          attribution notices from the Source form of the Work,
+          excluding those notices that do not pertain to any part of
+          the Derivative Works; and
+
+      (d) If the Work includes a "NOTICE" text file as part of its
+          distribution, then any Derivative Works that You distribute must
+          include a readable copy of the attribution notices contained
+          within such NOTICE file, excluding those notices that do not
+          pertain to any part of the Derivative Works, in at least one
+          of the following places: within a NOTICE text file distributed
+          as part of the Derivative Works; within the Source form or
+          documentation, if provided along with the Derivative Works; or,
+          within a display generated by the Derivative Works, if and
+          wherever such third-party notices normally appear. The contents
+          of the NOTICE file are for informational purposes only and
+          do not modify the License. You may add Your own attribution
+          notices within Derivative Works that You distribute, alongside
+          or as an addendum to the NOTICE text from the Work, provided
+          that such additional attribution notices cannot be construed
+          as modifying the License.
+
+      You may add Your own copyright statement to Your modifications and
+      may provide additional or different license terms and conditions
+      for use, reproduction, or distribution of Your modifications, or
+      for any such Derivative Works as a whole, provided Your use,
+      reproduction, and distribution of the Work otherwise complies with
+      the conditions stated in this License.
+
+   5. Submission of Contributions. Unless You explicitly state otherwise,
+      any Contribution intentionally submitted for inclusion in the Work
+      by You to the Licensor shall be under the terms and conditions of
+      this License, without any additional terms or conditions.
+      Notwithstanding the above, nothing herein shall supersede or modify
+      the terms of any separate license agreement you may have executed
+      with Licensor regarding such Contributions.
+
+   6. Trademarks. This License does not grant permission to use the trade
+      names, trademarks, service marks, or product names of the Licensor,
+      except as required for reasonable and customary use in describing the
+      origin of the Work and reproducing the content of the NOTICE file.
+
+   7. Disclaimer of Warranty. Unless required by applicable law or
+      agreed to in writing, Licensor provides the Work (and each
+      Contributor provides its Contributions) on an "AS IS" BASIS,
+      WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or
+      implied, including, without limitation, any warranties or conditions
+      of TITLE, NON-INFRINGEMENT, MERCHANTABILITY, or FITNESS FOR A
+      PARTICULAR PURPOSE. You are solely responsible for determining the
+      appropriateness of using or redistributing the Work and assume any
+      risks associated with Your exercise of permissions under this License.
+
+   8. Limitation of Liability. In no event and under no legal theory,
+      whether in tort (including negligence), contract, or otherwise,
+      unless required by applicable law (such as deliberate and grossly
+      negligent acts) or agreed to in writing, shall any Contributor be
+      liable to You for damages, including any direct, indirect, special,
+      incidental, or consequential damages of any character arising as a
+      result of this License or out of the use or inability to use the
+      Work (including but not limited to damages for loss of goodwill,
+      work stoppage, computer failure or malfunction, or any and all
+      other commercial damages or losses), even if such Contributor
+      has been advised of the possibility of such damages.
+
+   9. Accepting Warranty or Additional Liability. While redistributing
+      the Work or Derivative Works thereof, You may choose to offer,
+      and charge a fee for, acceptance of support, warranty, indemnity,
+      or other liability obligations and/or rights consistent with this
+      License. However, in accepting such obligations, You may act only
+      on Your own behalf and on Your sole responsibility, not on behalf
+      of any other Contributor, and only if You agree to indemnify,
+      defend, and hold each Contributor harmless for any liability
+      incurred by, or claims asserted against, such Contributor by reason
+      of your accepting any such warranty or additional liability.
+
+   END OF TERMS AND CONDITIONS
+
+   APPENDIX: How to apply the Apache License to your work.
+
+      To apply the Apache License to your work, attach the following
+      boilerplate notice, with the fields enclosed by brackets "{}"
+      replaced with your own identifying information. (Don't include
+      the brackets!)  The text should be enclosed in the appropriate
+      comment syntax for the file format. We also recommend that a
+      file or class name and description of purpose be included on the
+      same "printed page" as the copyright notice for easier
+      identification within third-party archives.
+
+   Copyright {yyyy} {name of copyright owner}
+
+   Licensed under the Apache License, Version 2.0 (the "License");
+   you may not use this file except in compliance with the License.
+   You may obtain a copy of the License at
+
+       http://www.apache.org/licenses/LICENSE-2.0
+
+   Unless required by applicable law or agreed to in writing, software
+   distributed under the License is distributed on an "AS IS" BASIS,
+   WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+   See the License for the specific language governing permissions and
+   limitations under the License.
+
+
+--></body></html>

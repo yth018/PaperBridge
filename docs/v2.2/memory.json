@@ -1,0 +1,54 @@
+[
+  {
+    "version": "2.1",
+    "id": "cdfd19398915e23df3891b532d411bd29232cd63a03120132bcaa3bd7751fe4e",
+    "rows": [
+      {
+        "percent": 1,
+        "frames": 66,
+        "bytes": 10700244
+      },
+      {
+        "percent": 50,
+        "frames": 3277,
+        "bytes": 21132783
+      },
+      {
+        "percent": 95,
+        "frames": 6227,
+        "bytes": 30717333
+      },
+      {
+        "percent": 100,
+        "frames": 6554,
+        "bytes": 21293356
+      }
+    ]
+  },
+  {
+    "version": "2.2",
+    "id": "cdfd19398915e23df3891b532d411bd29232cd63a03120132bcaa3bd7751fe4e",
+    "rows": [
+      {
+        "percent": 1,
+        "frames": 66,
+        "bytes": 237356
+      },
+      {
+        "percent": 50,
+        "frames": 3277,
+        "bytes": 5514156
+      },
+      {
+        "percent": 95,
+        "frames": 6227,
+        "bytes": 10368812
+      },
+      {
+        "percent": 100,
+        "frames": 6554,
+        "bytes": 10833830
+      }
+    ]
+  }
+]

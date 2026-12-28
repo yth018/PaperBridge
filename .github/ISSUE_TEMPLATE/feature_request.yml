@@ -1,0 +1,25 @@
+name: 功能建议 · Feature request
+description: 说明使用场景和希望改进的操作。Suggest an improvement.
+title: "[Feature] "
+body:
+  - type: markdown
+    attributes:
+      value: 请使用虚构示例，避免公开真实文件和传输码。Use synthetic examples and keep private data out of this form.
+  - type: textarea
+    id: situation
+    attributes:
+      label: 使用场景 · What are you trying to do?
+      description: 现有流程在哪一步不方便？Which step gets in the way?
+    validations:
+      required: true
+  - type: textarea
+    id: improvement
+    attributes:
+      label: 期望的改进 · What would help?
+      description: 可以举一个具体的输入和预期结果。A concrete example is welcome.
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: 现有办法和限制 · Current workaround and constraints

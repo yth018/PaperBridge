@@ -1,0 +1,21 @@
+{
+  "name": "paperbridge",
+  "version": "2.2.0",
+  "private": true,
+  "description": "Offline file transfer between browsers using a screen, a camera and animated QR codes.",
+  "license": "MIT",
+  "author": "yth018",
+  "repository": "github:yth018/PaperBridge",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "build": "python3 scripts/build.py",
+    "test": "sh scripts/check.sh",
+    "test:browser": "node tests/browser.cjs && node tests/browser-v21.cjs && node tests/browser-v22.cjs && node tests/browser-demo.cjs",
+    "test:large": "node tests/browser-large.cjs"
+  },
+  "devDependencies": {
+    "playwright": "1.61.1"
+  }
+}

@@ -1,0 +1,47 @@
+# Files created by local builds, release checks and Playwright
+/PaperBridge-v*.html
+/PaperBridge-v*.zip
+/SHA256SUMS
+/node_modules/
+/playwright-report/
+/test-results/
+/coverage/
+/dist/
+*.log
+__pycache__/
+*.py[cod]
+
+# Local transfers and test data never belong in the repository
+/outputs/
+*.pbr
+*.pbs
+*.xlsx
+*.xls
+*.csv
+*.tsv
+*.doc
+*.docx
+*.pdf
+*.ods
+*.odt
+*.et
+*.wps
+*.7z
+*.rar
+*.tar
+*.gz
+.env
+.env.*
+*.pem
+*.key
+*.p12
+
+# Editor and OS state
+.DS_Store
+._*
+Thumbs.db
+.vscode/
+.idea/
+*.swp
+~$*
+.~*

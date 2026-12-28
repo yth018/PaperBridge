@@ -1,0 +1,67 @@
+const paths = require('./paths.cjs');
+const fs = require('node:fs');
+const vm = require('node:vm');
+const assert = require('node:assert/strict');
+const {createHash} = require('node:crypto');
+const legacy = fs.readFileSync(paths.page('1.9.4'));
+assert.equal(createHash('sha256').update(legacy).digest('hex'),'60e93a70b806828be337aa04a4c2b07d373e993e9599cddf762701e45cec54a4');
+const previous = fs.readFileSync(paths.page('2.0'));
+assert.equal(createHash('sha256').update(previous).digest('hex'),'4005e91a9ccd3fb100f1c5993fc8740065c772ab8b698338ee274532c581a557');
+assert.equal(createHash('sha256').update(fs.readFileSync(paths.page('2.1'))).digest('hex'),'d026901cc7341645585a2f6e5882fc31612d6fc561aafcd0398e9efe2b4203af');
+const html = fs.readFileSync(paths.page('2.2'),'utf8');
+const lib = fs.readFileSync(paths.source('lib.js'),'utf8');
+// Only the Optic telemetry and Relay format policy should differ from the baseline.
+// Compare every byte of the original QR engines, excluding the new license header.
+const qr = code => {
+  const start=code.indexOf('const QR=(()=>{'), end=code.indexOf('const Optic=');
+  assert(start>=0 && end>start);
+  return code.slice(start,end);
+};
+assert.equal(qr(lib),qr(legacy.toString('utf8')));
+assert(html.includes(lib));
+assert.match(html,/<title>纸桥 2\.2 /);
+assert(!html.includes('/* PAPERBRIDGE_'));
+assert.match(html,/connect-src 'none'/);
+assert.doesNotMatch(html,/<(?:script|img|iframe|link)\b[^>]*\b(?:src|href)=["']https?:/i);
+const sandbox = {window:{}};
+const prefs = vm.runInNewContext(fs.readFileSync(paths.source('preferences.js'),'utf8')+';PaperPreferences',sandbox);
+const memory = new Map();
+sandbox.window.localStorage = {getItem:k=>memory.get(k),setItem:(k,v)=>memory.set(k,v)};
+const local=prefs.create();
+const send=local.state.send;
+assert.equal(send.lanes,4);
+assert.equal(send.planes,1);
+assert.equal(send.size,1600);
+assert.equal(send.speed,10);
+assert.equal(send.cadence,'auto');
+assert.equal(send.fountain,true);
+assert.equal(send.lock,false);
+assert.equal(local.state.receive.quality,'1080-30');
+local.state.device='device-not-for-export';
+const item={name:'日常传输',side:'send',values:{...send,pass:'not-for-export',file:'not-for-export.xlsx'}};
+assert(local.add(item));
+assert(!local.add(item));
+assert(!local.exportText().includes('not-for-export'));
+assert(![...memory.values()][0].includes('not-for-export.xlsx'));
+const bad={...item,name:'无效',values:{...send,planes:2,size:1600}};
+const saved=local.exportText();
+for(const entry of [bad,{...item,side:'__proto__'},{...item,name:' '},{...item,values:{...send,lock:1}},{...item,values:{...send,lanes:2}}]){
+  const mixed={format:'PaperBridge/2',profiles:[{...item,name:'不能部分导入'},entry]};
+  assert.throws(()=>local.importText(JSON.stringify(mixed)));
+  assert.equal(local.exportText(),saved);
+}
+local.state.options.remember=false;
+local.state.options.persist=false;
+local.save();
+assert(![...memory.values()][0].includes('not-for-export'));
+const reload=prefs.create();
+assert.equal(reload.state.profiles.length,1);
+assert.equal(reload.state.options.persist,false);
+assert.equal(reload.state.device,'');
+sandbox.window.localStorage={getItem:()=>'{',setItem(){throw Error('quota')}};
+const blocked=prefs.create();
+assert(blocked.status);
+blocked.add(item);
+assert.match(blocked.status,/仅本次/);
+assert.equal(JSON.parse(blocked.exportText()).profiles.length,1);
+console.log('1.9.4 / 2.0 / 2.1 SHA, shared QR library, offline policy, profile validation, atomic import, storage fallback OK');

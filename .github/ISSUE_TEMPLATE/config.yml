@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: 安全问题 · Report a vulnerability privately
+    url: https://github.com/yth018/PaperBridge/security/advisories/new
+    about: 请勿通过公开 Issue 披露漏洞或与传输内容有关的敏感信息。
+  - name: 纸桥使用指南 · User guide
+    url: https://github.com/yth018/PaperBridge/blob/main/docs/GUIDE.md
+    about: 查看打开方式、扫码建议、断点续传和支持格式。

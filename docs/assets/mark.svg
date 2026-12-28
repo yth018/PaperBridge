@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40" fill="none" role="img" aria-label="PaperBridge">
+  <defs><linearGradient id="mark" x2=".8" y2="1"><stop stop-color="#5489ff"/><stop offset="1" stop-color="#1d4be0"/></linearGradient></defs>
+  <rect width="40" height="40" rx="12" fill="url(#mark)"/>
+  <path d="M6.3 18.3 33.7 7 23.2 33l-6.4-10.4z" fill="#fff"/>
+  <path d="m16.8 22.6 16.9-15.6-13.4 18.5L16 30z" fill="#b1ceff"/>
+  <path d="m16 30 .8-7.4L33.7 7z" fill="#7aa7ff"/>
+</svg>

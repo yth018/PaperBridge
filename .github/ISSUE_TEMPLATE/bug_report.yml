@@ -1,0 +1,42 @@
+name: 问题反馈 · Bug report
+description: 报告可以复现的收发、兼容性或界面问题。Share a reproducible problem.
+title: "[Bug] "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        请用虚构数据复现。不要上传真实文件、二维码、进度、密码或含有个人信息的截图。安全漏洞请[私下报告](https://github.com/yth018/PaperBridge/security/advisories/new)。
+
+        Use synthetic examples. Keep files, QR frames, progress, passwords and personal data private. [Report security issues privately](https://github.com/yth018/PaperBridge/security/advisories/new).
+  - type: input
+    id: version
+    attributes:
+      label: 纸桥版本 · Version on both devices
+      placeholder: 2.2 → 2.2
+    validations:
+      required: true
+  - type: textarea
+    id: environment
+    attributes:
+      label: 设备与浏览器 · Devices and browsers
+      description: 请写明两端的系统和浏览器版本、打开 HTML 的方式。Include the OS, browser and how you opened the HTML.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: 复现步骤 · Steps to reproduce
+      description: 可提供文件类型、大小、屏速和密度。For scan issues, include the transfer settings.
+      placeholder: |
+        1.
+        2.
+        3.
+    validations:
+      required: true
+  - type: textarea
+    id: result
+    attributes:
+      label: 实际表现与预期 · What happened and what you expected
+      description: 可附去除敏感信息的报错文字。Include any redacted error text.
+    validations:
+      required: true
